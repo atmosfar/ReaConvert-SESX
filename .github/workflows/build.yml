@@ -83,11 +83,41 @@ jobs:
   release:
     needs: [build-macos-arm64, build-macos-x86_64, build-windows, build-linux]
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+      - name: Build ReaperPkg
+        # REAPER extension packages: https://www.reaper.fm/sdk/reaper-package-info.txt
+        # A .zip named .ReaperPkg with reaper-package-info.txt at its root and
+        # payloads under os_*/UserPlugins/ prefixes.
+        run: |
+          set -eu
+          VERSION="${TAG#v}"
+          rm -rf pkg
+          mkdir -p \
+            pkg/os_win_64/UserPlugins \
+            pkg/os_mac_arm64/UserPlugins \
+            pkg/os_mac_x86_64/UserPlugins \
+            pkg/os_linux_x86_64/UserPlugins
+          cp dist/reaper_sesx_convert-x64.dll      pkg/os_win_64/UserPlugins/
+          cp dist/reaper_sesx_convert-arm64.dylib  pkg/os_mac_arm64/UserPlugins/
+          cp dist/reaper_sesx_convert-x86_64.dylib pkg/os_mac_x86_64/UserPlugins/
+          cp dist/reaper_sesx_convert-x86_64.so    pkg/os_linux_x86_64/UserPlugins/
+          {
+            echo 'NAME "ReaConvert-SESX"'
+            echo 'AUTHOR "atmosfar"'
+            echo "VERSION \"$VERSION\""
+            echo 'URL "https://github.com/atmosfar/ReaConvert-SESX"'
+            echo 'OS_NO_WARN 1'
+          } > pkg/reaper-package-info.txt
+          (cd pkg && zip -q -r "../dist/reaconvert-sesx-${TAG}.ReaperPkg" \
+             reaper-package-info.txt os_win_64 os_mac_arm64 os_mac_x86_64 os_linux_x86_64)
+          echo "--- package contents ---"
+          unzip -l "dist/reaconvert-sesx-${TAG}.ReaperPkg"
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
