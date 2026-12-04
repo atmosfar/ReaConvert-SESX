@@ -621,7 +621,7 @@ bool SesxParser::ExtractTracks(const pugi::xml_node& sessionNode, ProjectInfo& p
                     }
                     
                     if (!clip.filePath.empty()) {
-                        clip.sourceFormat = GetSourceFormat(clip.filePath.substr(clip.filePath.find_last_of('.') + 1));
+                        clip.sourceType = GetSourceFormat(clip.filePath.substr(clip.filePath.find_last_of('.') + 1));
                     }
                 }
 
