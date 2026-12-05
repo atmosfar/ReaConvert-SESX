@@ -114,10 +114,12 @@ jobs:
             echo 'URL "https://github.com/atmosfar/ReaConvert-SESX"'
             echo 'OS_NO_WARN 1'
           } > pkg/reaper-package-info.txt
-          (cd pkg && zip -q -r "../dist/reaconvert-sesx-${TAG}.ReaperPkg" \
+          # Static name (no version): lets users link the latest package at
+          # .../releases/latest/download/reaconvert-sesx.ReaperPkg
+          (cd pkg && zip -q -r "../dist/reaconvert-sesx.ReaperPkg" \
              reaper-package-info.txt os_win_64 os_mac_arm64 os_mac_x86_64 os_linux_x86_64)
           echo "--- package contents ---"
-          unzip -l "dist/reaconvert-sesx-${TAG}.ReaperPkg"
+          unzip -l "dist/reaconvert-sesx.ReaperPkg"
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
