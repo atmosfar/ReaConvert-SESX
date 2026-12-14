@@ -631,6 +631,15 @@ bool SesxParser::ExtractTracks(const pugi::xml_node& sessionNode, ProjectInfo& p
                     clip.gain = cVolComp.select_node(".//parameter[@name='static gain']").node().attribute("parameterValue").as_float(1.0f);
                 }
 
+                pugi::xml_node cMuteComp = clipNode.select_node(".//component[@componentID='Audition.Mute']").node();
+                if (cMuteComp) {
+                    pugi::xml_node muteParam = cMuteComp.select_node(".//parameter[@name='mute']").node();
+                    if (!muteParam) muteParam = cMuteComp.find_child_by_attribute("parameter", "index", "1");
+                    if (muteParam) {
+                        clip.mute = muteParam.attribute("parameterValue").as_int(0) != 0;
+                    }
+                }
+
                 Envelope cVol; cVol.name = "volume";
                 ExtractKeyframes(clipNode, "Audition.Fader", "volume", cVol, AuditionKfToReaperVolEnv, true, clip.sourceOffsetSamples);
                 if (!cVol.keyframes.empty()) clip.envelopes.push_back(cVol);
@@ -638,6 +647,13 @@ bool SesxParser::ExtractTracks(const pugi::xml_node& sessionNode, ProjectInfo& p
                 Envelope cPan; cPan.name = "pan";
                 ExtractKeyframes(clipNode, "Audition.StereoPanner", "Pan", cPan, AuditionKfToReaperPanEnv, true, clip.sourceOffsetSamples);
                 if (!cPan.keyframes.empty()) clip.envelopes.push_back(cPan);
+
+                Envelope cMuteEnv; cMuteEnv.name = "mute";
+                ExtractKeyframes(clipNode, "Audition.Mute", "mute", cMuteEnv, nullptr, true, clip.sourceOffsetSamples);
+                if (!cMuteEnv.keyframes.empty()) {
+                    ProcessMuteEnvelope(cMuteEnv);
+                    clip.envelopes.push_back(cMuteEnv);
+                }
 
                 // Clip FX Rack
                 ExtractFXChain(clipNode, clip.fxChain, clip.sourceOffsetSamples);
